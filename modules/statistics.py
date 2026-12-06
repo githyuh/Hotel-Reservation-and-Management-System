@@ -1,70 +1,64 @@
 from datetime import timedelta
-from modules import rooms as rooms_module
-from modules import reservations as reservations_module
-def calculate_statistics(rooms_list):
-    r = reservations_module
-    total_rooms = len(rooms_list)
-    if total_rooms == 0:
-        print("No rooms in the system.")
-        return
-    start = rooms_module.ask_date("Period start (example: 2026-12-20): ")
-    end = rooms_module.ask_date("Period end : ")
-    if end < start:
-        print("The end date cannot be before the start date.")
-        return
-    reservation_count = 0
-    occupied_nights = 0
-    accommodation_revenue = 0.0
-    services_revenue = 0.0
-    cancelled_count = 0
-    fees = 0.0
-    standard_count = 0
-    deluxe_count = 0
-    suite_count = 0
-    for i in range(len(r.booked_rooms)):
-        if start <= r.arrivals[i] <= end:
-            reservation_count += 1
-            if r.statuses[i] == "Cancelled":                       
-                cancelled_count += 1
-                fees += r.cancellation_fees[i]
-            else:
-                accommodation_revenue += r.reservation_costs[i]   
-                services_revenue += r.service_totals[i]
-                for room in rooms_list:                           
-                    if room[0] == r.booked_rooms[i]:
-                        if room[1] == "Standard":
-                            standard_count += 1
-                        elif room[1] == "Deluxe":
-                            deluxe_count += 1
-                        elif room[1] == "Suite":
-                            suite_count += 1
-
-        if r.statuses[i] != "Cancelled":
-            first = max(r.arrivals[i], start)
-            last = min(r.departures[i], end + timedelta(days=1))
-            nights_inside = (last - first).days
-            if nights_inside > 0:
-                occupied_nights += nights_inside
-
-    days = (end - start).days + 1
-    occupancy_rate = (occupied_nights / (total_rooms * days)) * 100
-
-    print(
-    f'''--- HOTEL STATISTICS ---
-    Total Rooms in System: {total_rooms}
-    Reservations in the period: {reservation_count}
-    Occupancy Rate: {occupancy_rate:.2f}%
-    Accommodation revenue: {accommodation_revenue} DT
-    Services revenue: {services_revenue} DT
-    Cancelled reservations: {cancelled_count} | Cancellation fees: {fees} DT
-    Reservations by category:
-    Standard: {standard_count} | Deluxe: {deluxe_count} | Suite: {suite_count}''')
-    print("Guests with an unpaid balance:") 
-    found = False
-    for i in range(len(r.booked_rooms)):
-        if r.statuses[i] == "Checked-out" or r.statuses[i] == "Cancelled":
-            if r.balance(i) > 0:
-                print(f"   {r.guest_names[i]} | reservation {i + 1} | {r.balance(i)} DT")
-                found = True
-    if found == False:
-        print("nobody")
+class Statistics:
+    def __init__(self,hotel):
+        self.hotel=hotel
+    def _check(self,start,end):
+        if end<start:
+            raise ValueError("end date cannot be before the start date")
+    def reservations(self,start,end):
+        self._check(start,end)
+        count=0
+        for res in self.hotel.reservations:
+            if start <= res.arrival  <= end:
+                count+=1
+        return count
+    def occupancy(self,start,end):
+        self._check(start,end)
+        total_rooms=len(self.hotel.rooms)
+        if total_rooms==0:
+            return 0
+        occupied_nights=0
+        for res in self.hotel.reservations:
+            if res.status!="cancelled" :
+                first=max(res.arrival,start)
+                last=min(res.departure,end+timedelta(days=1))
+                nights_inside=(last-first).days
+                if nights_inside>0:
+                    occupied_nights+=nights_inside*len(res.stays)
+        days=(end-start).days+1
+        return occupied_nights/(total_rooms*days)*100
+    def revenue(self,start,end):
+        self._check(start,end)
+        total_price=0
+        service_total=0
+        for res in self.hotel.reservations:
+            if start <= res.arrival <= end and res.status!="cancelled":
+                total_price+=res.total_price()
+                service_total+=res.service_total()
+        return total_price, service_total
+    def cancellations(self,start,end):
+        self._check(start,end)
+        count=0
+        fee=0
+        for res in self.hotel.reservations:
+            if start <= res.arrival<= end and res.status=="cancelled":
+                count+=1
+                fee+=res.cancellation_fee
+        return count, fee
+    def by_category(self,start,end):
+        self._check(start,end)
+        result={"standard":0,"deluxe":0,"suite":0}
+        for res in self.hotel.reservations:
+            if start <= res.arrival <= end and res.status!="cancelled":
+                for stay in res.stays:
+                    room=self.hotel.get_room(stay.room.number)
+                    result[room.category]+=1
+        return result
+    def unpaid_guests(self):
+        result=[]
+        for i in range(len(self.hotel.reservations)):
+            res=self.hotel.reservations[i]
+            if res.status=="checked_out" or res.status=="cancelled":
+               if res.balance()>0:
+                   result.append((self.hotel.guests[res.guest_id].name,i+1,res.balance()))
+        return result

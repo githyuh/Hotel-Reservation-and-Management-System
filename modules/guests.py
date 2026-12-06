@@ -31,7 +31,7 @@ def get_guest_details():
     return name.strip(),phone_text.strip()
 
 
-def view_guest_records(guest_names, guest_phones,guest_ids, booked_rooms, reservation_nights, reservation_costs):
+def view_guest_records(guest_names, guest_phones,guest_ids, booked_rooms, reservation_nights):
     
     # Show every guest together with their booking info
     print("\n--- GUEST & BOOKING RECORDS ---")
