@@ -1,4 +1,7 @@
 from modules.rooms import Room, Maintenance
+from datetime import date
+from modules.guests import Guest
+from modules.reservations import Reservation, RoomStay
 class Hotel:
     def __init__(self):
         self.rooms=[]
@@ -17,16 +20,17 @@ class Hotel:
         self.rooms.append(Room(number,category,capacity,price))
     def update_room(self,number,category=None,capacity=None,price=None,in_service=None):
         self.get_room(number).update(category,capacity,price,in_service)
-    def is_room_free(self,room,arrival,departure):
+    def is_room_free(self,room,arrival,departure,ignore=None):
         if not room.in_service:
             return False
         for res in self.reservations:
+            if res is ignore:
+                continue
             if res.status=="confirmed" or res.status=="checked_in":
                 for stay in res.stays:
                     if stay.room==room:
                         if arrival<res.departure and departure>res.arrival:
                             return False
-        
         for m in self.maintenance:
             if m.room==room and m.overlaps(arrival,departure):
                 return False
@@ -50,3 +54,81 @@ class Hotel:
         if not self.is_room_free(room,start,end):
             raise ValueError(f"room {room.number} is not free between {start} and {end}")
         self.maintenance.append(Maintenance(room,start,end,desc))
+    def register_guest(self,guest_id,name,phone,email=""):
+        guest_id=guest_id.strip()
+        if guest_id in self.guests:               
+            return self.guests[guest_id]
+        guest=Guest(guest_id,name,phone,email)
+        self.guests[guest_id]=guest
+        return guest
+    def get_guest(self,guest_id):
+        if guest_id not in self.guests:
+            raise ValueError(f"guest {guest_id} not found")
+        return self.guests[guest_id]
+    def update_guest(self,guest_id,phone=None,email=None):
+        self.get_guest(guest_id).update_contact(phone,email)
+    def search_guests(self,text):
+        text=text.lower()
+        return [g for g in self.guests.values() if text in g.name.lower() or text in g.guest_id.lower()]
+    def guest_reservations(self,guest_id):
+        return [res for res in self.reservations if res.guest_id==guest_id]
+
+
+    def book(self,guest_id,arrival,departure,room_requests,discount=0):
+        self.get_guest(guest_id)
+        if arrival<date.today():
+            raise ValueError("arrival cannot be in the past")
+        numbers=[n for n,o in room_requests]
+        if len(numbers)!=len(set(numbers)):
+            raise ValueError("the same room was selected twice")
+        stays=[]
+        for number,occupants in room_requests:
+            room=self.get_room(number)
+            if not self.is_room_free(room,arrival,departure):
+                raise ValueError(f"room {number} is not available for these dates")
+            stays.append(RoomStay(room,occupants))
+        res=Reservation(guest_id,arrival,departure,stays,discount)
+        self.reservations.append(res)
+        return res
+    def get_reservation(self,number):
+        if number<1 or number>len(self.reservations):
+            raise ValueError("reservation does not exist")
+        return self.reservations[number-1]
+    def modify(self,number,arrival=None,departure=None):
+        res=self.get_reservation(number)
+        if res.status!="confirmed":
+            raise ValueError("only a confirmed reservation can be modified")
+        new_arrival=arrival or res.arrival
+        new_departure=departure or res.departure
+        if new_arrival==res.arrival and new_departure==res.departure:
+            raise ValueError("the dates are the same nothing to modify")
+        if new_arrival!=res.arrival and new_arrival<date.today():
+            raise ValueError("arrival cannot be in the past")
+        if new_departure<=new_arrival:
+            raise ValueError("departure must be after arrival")
+        for stay in res.stays:
+            if not self.is_room_free(stay.room,new_arrival,new_departure,ignore=res):
+                raise ValueError(f"room {stay.room.number} is not available for these dates")
+        res.arrival=new_arrival
+        res.departure=new_departure
+
+    def change_room(self,number,old_room_number,new_room_number,occupants=None):
+        res=self.get_reservation(number)
+        if res.status!="confirmed":
+            raise ValueError("only a confirmed reservation can be modified")
+        stay=None
+        for s in res.stays:
+            if s.room.number==old_room_number:
+                stay=s
+        if stay is None:
+            raise ValueError(f"room {old_room_number} is not in this reservation")
+        new_room=self.get_room(new_room_number)
+        if new_room is stay.room:
+            raise ValueError("the new room is the same as the current room")
+        for s in res.stays:
+            if s.room is new_room:
+                raise ValueError("this room is already in the reservation")
+        if not self.is_room_free(new_room,res.arrival,res.departure,ignore=res):
+            raise ValueError(f"room {new_room_number} is not available for these dates")
+        new_stay=RoomStay(new_room,occupants or stay.occupants)
+        res.stays[res.stays.index(stay)]=new_stay
