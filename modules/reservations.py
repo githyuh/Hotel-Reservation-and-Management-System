@@ -12,8 +12,10 @@ class RoomStay:
         self.price_per_night = room.price      
 
 
-class ServiceLine:
+class Service:
     def __init__(self, name, unit_price, quantity):
+        if unit_price <= 0:
+            raise ValueError("unit price must be greater than 0")
         if quantity < 1:
             raise ValueError("quantity must be at least 1")
         self.name = name
@@ -114,7 +116,7 @@ class Reservation:
     def add_service(self, name, unit_price, quantity):
         if self.status in ("cancelled", "checked_out"):
             raise ValueError("services can only be added to an active reservation")
-        self.services.append(ServiceLine(name, unit_price, quantity))
+        self.services.append(Service(name, unit_price, quantity))
 
     def add_payment(self, kind, amount):
         if kind not in Payment.kinds:

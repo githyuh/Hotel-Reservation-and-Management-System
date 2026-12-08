@@ -12,7 +12,18 @@ Hotel-Reservation-and-Management-System/
 ├── README.md               # Project documentation
 └── modules/                # Core functional modules
     ├── guests.py           # Guest profile and record management
-    ├── reservations.py     # Booking and reservation handling
+    ├── reservations.py     # Reservations, services, payments, and billing
     ├── rooms.py            # Room inventory and status tracking
     └── statistics.py       # Operational reporting and analytics
 ```
+
+## Reservation features
+The reservation module uses simple Python classes:
+
+- `Reservation` stores a guest's stay, services, payments, and status.
+- `Service` stores an extra service and its quantity.
+- `Payment` stores a deposit, payment, or refund.
+
+Reservations support check-in, check-out, and cancellation. The invoice shows
+the accommodation cost, extra services, cancellation fee when applicable,
+payments, and remaining balance.
