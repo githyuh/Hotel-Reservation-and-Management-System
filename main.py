@@ -1,17 +1,9 @@
 from hotel import Hotel
+from repositories import SqliteHotelRepository
 import console
 
-def create_demo_hotel():
-    hotel = Hotel()
-    hotel.add_room(101, "standard", 2, 100.0)
-    hotel.add_room(202, "standard", 2, 120.0)
-    hotel.add_room(303, "deluxe", 3, 180.0)
-    hotel.add_room(404, "suite", 4, 250.0)
-    return hotel
-
-
 def main():
-    hotel = create_demo_hotel()
+    hotel = Hotel(SqliteHotelRepository())
     running = True
     while running:
         print("HOTEL MANAGEMENT SYSTEM")
@@ -30,9 +22,11 @@ def main():
         print("13. Add a room")
         print("14. Search free rooms")
         print("15. Modify a reservation")
+        print("16. Delete a room")
+        print("17. Delete a guest")
         print("0. Exit")
 
-        choice_text = input("Enter your choice (0-15): ")
+        choice_text = input("Enter your choice (0-17): ")
         if not choice_text.isdigit():
             print("Invalid input")
             continue
@@ -69,6 +63,10 @@ def main():
                 console.free_rooms_menu(hotel)
             elif choice == 15:
                 console.modify_menu(hotel)
+            elif choice == 16:
+                console.delete_room_menu(hotel)
+            elif choice == 17:
+                console.delete_guest_menu(hotel)
             elif choice == 0:
                 print("Goodbye")
                 running = False
@@ -76,6 +74,7 @@ def main():
                 print("Invalid choice")
         except ValueError as error:
             print("[Error]", error)
+        hotel.repository.save()
 
 
 if __name__ == "__main__":

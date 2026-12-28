@@ -138,3 +138,17 @@ class Hotel:
             raise ValueError(f"room {new_room_number} is not available for these dates")
         new_stay=RoomStay(new_room,occupants or stay.occupants)
         res.stays[res.stays.index(stay)]=new_stay
+
+    def delete_room(self,number):
+        room=self.get_room(number)
+        for res in self.repository.list_reservations():
+            for stay in res.stays:
+                if stay.room is room:
+                    raise ValueError(f"room {number} has reservations and cannot be deleted")
+        self.repository.delete_room(room)
+
+    def delete_guest(self,guest_id):
+        self.get_guest(guest_id)
+        if len(self.guest_reservations(guest_id))>0:
+            raise ValueError("this guest has reservations and cannot be deleted")
+        self.repository.delete_guest(guest_id)

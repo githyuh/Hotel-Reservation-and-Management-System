@@ -418,3 +418,15 @@ def show_statistics(hotel):
         print("   nobody")
     for name, number, amount in unpaid:
         print(f"   {name} | reservation {number} | {amount} DT")
+
+
+def delete_room_menu(hotel):
+    number = ask_int("Room number to delete: ")
+    hotel.delete_room(number)
+    print(f"Room {number} deleted.")
+
+
+def delete_guest_menu(hotel):
+    guest_id = input("Guest ID to delete: ").strip()
+    hotel.delete_guest(guest_id)
+    print(f"Guest {guest_id} deleted.")

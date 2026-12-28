@@ -3,16 +3,24 @@ from datetime import date, timedelta
 from flask import Flask, abort, redirect, render_template, request, url_for
 
 from hotel import Hotel
+from repositories import SqliteHotelRepository
 from modules.reservations import SERVICES
 from modules.statistics import Statistics
 
 
 def create_app(hotel=None):
     app = Flask(__name__)
-    app.extensions["hotel"] = hotel if hotel is not None else Hotel()
+    app.extensions["hotel"] = hotel if hotel is not None else Hotel(SqliteHotelRepository())
 
     def get_hotel():
         return app.extensions["hotel"]
+
+    @app.after_request
+    def save_changes(response):
+        repository = get_hotel().repository
+        if request.method == "POST" and hasattr(repository, "save"):
+            repository.save()
+        return response
 
     def message_context():
         return {
@@ -244,7 +252,7 @@ def create_app(hotel=None):
                     request.form.get("email") or None,
                 )
             except ValueError as error:
-                return render_template("guest_detail.html", guest=guest, error=str(error)), 400
+                return render_template("guest_detail.html", guest=guest, history=hotel.guest_reservations(guest_id), error=str(error)), 400
             return redirect_with_message("guest_detail", "Guest contact updated.", guest_id=guest_id)
         return render_template(
             "guest_detail.html",
