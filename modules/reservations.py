@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from uuid import uuid4
 
 SERVICES = [("Breakfast", 15.0), ("Laundry", 10.0), ("Parking", 8.0), ("Airport transfer", 40.0)]
 
@@ -44,6 +45,7 @@ class Reservation:
             raise ValueError("a reservation needs at least one room")
         if discount < 0 or discount > 30:
             raise ValueError("the discount must be between 0 and 30")
+        self.reservation_id = str(uuid4())
         self.guest_id = guest_id
         self.arrival = arrival
         self.departure = departure

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Harbor Hotel{% endblock %} | Operations</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('dashboard') }}">
+      <span class="brand-mark">H</span>
+      <span><strong>HARBOR</strong><small>HOTEL OPERATIONS</small></span>
+    </a>
+    <nav class="primary-nav" aria-label="Main navigation">
+      <a href="{{ url_for('dashboard') }}">Overview</a>
+      <a href="{{ url_for('rooms') }}">Rooms</a>
+      <a href="{{ url_for('availability') }}">Availability</a>
+      <a href="{{ url_for('reservations') }}">Reservations</a>
+      <a href="{{ url_for('guests') }}">Guests</a>
+      <a href="{{ url_for('maintenance') }}">Maintenance</a>
+      <a href="{{ url_for('statistics') }}">Reports</a>
+    </nav>
+    <div class="today-mark"><span class="status-dot"></span> FRONT DESK <span class="today-date">{{ today|default('') }}</span></div>
+  </header>
+  <main class="page-shell">
+    {% if notice %}<div class="message message-success" role="status">{{ notice }}</div>{% endif %}
+    {% if error %}<div class="message message-error" role="alert">{{ error }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="page-footer"><span>HARBOR HOTEL</span><span>OPERATIONS DESK</span></footer>
+</body>
+</html>

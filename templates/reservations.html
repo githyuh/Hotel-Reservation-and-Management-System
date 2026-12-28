@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Reservations{% endblock %}
+{% block content %}
+<section class="page-heading page-heading-compact"><div><p class="eyebrow">BOOKING DESK / {{ hotel.reservations|length }} STAYS</p><h1>Reservations</h1><p class="lede">Create a stay or open a record to manage its lifecycle.</p></div><a class="button button-secondary" href="{{ url_for('availability') }}">Search availability <span aria-hidden="true">→</span></a></section>
+<div class="split-layout split-wide">
+  <section class="panel"><div class="section-heading"><div><p class="eyebrow">STAY REGISTER</p><h2>All reservations</h2></div></div>
+    {% if hotel.reservations %}<div class="table-wrap"><table><thead><tr><th>GUEST</th><th>ROOMS</th><th>DATES</th><th>STATUS</th><th>BALANCE</th></tr></thead><tbody>
+    {% for reservation in hotel.reservations %}<tr><td><a class="table-link" href="{{ url_for('reservation_detail', reservation_id=reservation.reservation_id) }}">{{ hotel.guests[reservation.guest_id].name }}</a><small class="table-sub">{{ reservation.guest_id }}</small></td><td>{{ reservation.stays|map(attribute='room.number')|join(', ') }}</td><td>{{ reservation.arrival }}<small class="table-sub">to {{ reservation.departure }}</small></td><td><span class="status-pill status-{{ reservation.status }}">{{ reservation.status|replace('_', ' ') }}</span></td><td>{{ '%.2f'|format(reservation.balance()) }} DT</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state"><span class="empty-number">01</span><div><strong>No stays recorded</strong><p>Use the booking form to create the first reservation.</p></div></div>{% endif %}
+  </section>
+  <aside class="panel panel-form"><p class="eyebrow">NEW BOOKING</p><h2>Create a stay</h2><form method="post" class="form-stack" id="reservation-form">
+    <label>Guest ID<input name="guest_id" required value="{{ form.get('guest_id', '') }}" placeholder="Passport or ID"></label>
+    <div class="form-row"><label>Guest name<input name="guest_name" value="{{ form.get('guest_name', '') }}" placeholder="For a new guest"></label><label>Phone<input name="phone" value="{{ form.get('phone', '') }}" placeholder="Digits and +"></label></div>
+    <label>Email <span class="optional">OPTIONAL</span><input name="email" type="email" value="{{ form.get('email', '') }}"></label>
+    <div class="form-row"><label>Arrival<input name="arrival" type="date" required value="{{ form.get('arrival', '') }}"></label><label>Departure<input name="departure" type="date" required value="{{ form.get('departure', '') }}"></label></div>
+    <div class="room-request-list" id="room-requests"><div class="room-request"><label>Room<select name="room_number" required><option value="">Choose room</option>{% for room in hotel.rooms %}<option value="{{ room.number }}">{{ room.number }} · {{ room.category|title }} · {{ room.price }} DT</option>{% endfor %}</select></label><label>Guests<input name="occupants" type="number" min="1" required value="1"></label></div></div>
+    <button class="button button-quiet" type="button" id="add-room">+ Add another room</button>
+    <label>Discount % <span class="optional">0–30</span><input name="discount" type="number" min="0" max="30" step="0.1" value="0"></label>
+    <button class="button button-primary" type="submit">Create reservation <span aria-hidden="true">→</span></button>
+  </form></aside>
+</div>
+<script>
+  const addRoomButton = document.querySelector('#add-room');
+  const roomRequests = document.querySelector('#room-requests');
+  if (addRoomButton && roomRequests) {
+    addRoomButton.addEventListener('click', () => {
+      const row = roomRequests.querySelector('.room-request').cloneNode(true);
+      row.querySelectorAll('select, input').forEach((field) => { field.value = field.name === 'occupants' ? '1' : ''; });
+      roomRequests.append(row);
+    });
+  }
+</script>
+{% endblock %}

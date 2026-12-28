@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 class Room:
     categories=("standard", "deluxe", "suite")
     def __init__(self,number, category,capacity, price,in_service=True):
@@ -31,6 +33,7 @@ class Maintenance:
     def __init__(self, room, start, end, desc=""):
         if end<=start:
             raise ValueError("end date must be after start date")
+        self.maintenance_id = str(uuid4())
         self.room=room
         self.start=start
         self.end=end

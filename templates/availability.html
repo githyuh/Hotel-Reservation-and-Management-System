@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Availability{% endblock %}
+{% block content %}
+<section class="page-heading page-heading-compact"><div><p class="eyebrow">ROOM SEARCH</p><h1>Find a room</h1><p class="lede">Search dates use check-in inclusive, check-out exclusive.</p></div></section>
+<section class="panel search-panel"><form method="get" class="search-form"><label>Arrival<input type="date" name="arrival" required value="{{ arrival }}"></label><label>Departure<input type="date" name="departure" required value="{{ departure }}"></label><button class="button button-primary" type="submit">Search availability <span aria-hidden="true">→</span></button></form></section>
+{% if arrival and departure and not error %}<section class="panel result-panel"><div class="section-heading"><div><p class="eyebrow">{{ arrival }} — {{ departure }}</p><h2>{{ rooms|length }} available room{{ '' if rooms|length == 1 else 's' }}</h2></div></div>
+  {% if rooms %}<div class="room-results">{% for room in rooms %}<article class="room-result"><span class="room-number">{{ room.number }}</span><div><strong>{{ room.category|title }}</strong><small>{{ room.capacity }} guests · {{ '%.2f'|format(room.price) }} DT / night</small></div><a class="text-link" href="{{ url_for('reservations') }}">Book →</a></article>{% endfor %}</div>{% else %}<p class="quiet">No rooms are available for this date range.</p>{% endif %}
+</section>{% endif %}
+{% endblock %}

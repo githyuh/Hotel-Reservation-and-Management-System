@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Rooms{% endblock %}
+{% block content %}
+<section class="page-heading page-heading-compact"><div><p class="eyebrow">INVENTORY / {{ hotel.rooms|length }} ROOMS</p><h1>Rooms</h1><p class="lede">Room catalog, service status, and nightly rates.</p></div><a class="button button-secondary" href="{{ url_for('availability') }}">Check availability <span aria-hidden="true">→</span></a></section>
+<div class="split-layout">
+  <section class="panel"><div class="section-heading"><div><p class="eyebrow">ROOM REGISTER</p><h2>Inventory</h2></div></div>
+    {% if hotel.rooms %}<div class="table-wrap"><table><thead><tr><th>ROOM</th><th>CATEGORY</th><th>CAPACITY</th><th>RATE / NIGHT</th><th>STATUS</th><th>UPDATE</th></tr></thead><tbody>
+    {% for room in hotel.rooms %}<tr><td class="room-number">{{ room.number }}</td><td>{{ room.category|title }}</td><td>{{ room.capacity }} guests</td><td>{{ '%.2f'|format(room.price) }} DT</td><td><span class="status-pill {{ 'status-available' if room.in_service else 'status-cancelled' }}">{{ states.get(room.number, 'available') if room.in_service else 'out of service' }}</span></td><td><details class="inline-details"><summary>Edit</summary><form class="mini-form" method="post" action="{{ url_for('update_room', room_number=room.number) }}"><label>Category<select name="category"><option value="">Keep current</option>{% for category in ['standard','deluxe','suite'] %}<option value="{{ category }}">{{ category|title }}</option>{% endfor %}</select></label><label>Capacity<input type="number" min="1" name="capacity" placeholder="{{ room.capacity }}"></label><label>Rate<input type="number" min="0.01" step="0.01" name="price" placeholder="{{ room.price }}"></label><label>Service<select name="in_service"><option value="">Keep current</option><option value="true">In service</option><option value="false">Out of service</option></select></label><button class="button button-small" type="submit">Save changes</button></form></details></td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state"><span class="empty-number">01</span><div><strong>No rooms in the register</strong><p>Add rooms before taking reservations.</p></div></div>{% endif %}
+  </section>
+  <aside class="panel panel-form"><p class="eyebrow">ADD TO INVENTORY</p><h2>New room</h2><form method="post" class="form-stack">
+    <label>Room number<input name="number" type="number" required value="{{ form.number|default('') }}" placeholder="e.g. 205"></label>
+    <label>Category<select name="category" required><option value="">Select category</option><option>standard</option><option>deluxe</option><option>suite</option></select></label>
+    <div class="form-row"><label>Capacity<input name="capacity" type="number" min="1" required placeholder="2"></label><label>Nightly rate<input name="price" type="number" min="0.01" step="0.01" required placeholder="120.00"></label></div>
+    <button class="button button-primary" type="submit">Add room <span aria-hidden="true">+</span></button>
+  </form></aside>
+</div>
+{% endblock %}

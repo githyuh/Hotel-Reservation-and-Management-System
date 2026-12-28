@@ -2,28 +2,38 @@ from modules.rooms import Room, Maintenance
 from datetime import date
 from modules.guests import Guest
 from modules.reservations import Reservation, RoomStay
+from repositories import HotelRepository, InMemoryHotelRepository
+
 class Hotel:
-    def __init__(self):
-        self.rooms=[]
-        self.guests={}
-        self.reservations=[]
-        self.maintenance=[]
+    def __init__(self, repository=None):
+        self.repository = repository if repository is not None else InMemoryHotelRepository()
+
+    @property
+    def rooms(self):
+        return self.repository.list_rooms()
+
+    @property
+    def guests(self):
+        return self.repository.list_guests()
+
+    @property
+    def reservations(self):
+        return self.repository.list_reservations()
+
+    @property
+    def maintenance(self):
+        return self.repository.list_maintenance()
+
     def get_room(self,number):
-        for room in self.rooms:
-            if room.number==number:
-                return room
-        raise ValueError(f"room {number} not found")
+        return self.repository.get_room(number)
     def add_room(self,number,category,capacity,price):
-        for room in self.rooms:
-            if room.number==number:
-                raise ValueError(f"room {number} already exists")
-        self.rooms.append(Room(number,category,capacity,price))
+        self.repository.add_room(Room(number,category,capacity,price))
     def update_room(self,number,category=None,capacity=None,price=None,in_service=None):
         self.get_room(number).update(category,capacity,price,in_service)
     def is_room_free(self,room,arrival,departure,ignore=None):
         if not room.in_service:
             return False
-        for res in self.reservations:
+        for res in self.repository.list_reservations():
             if res is ignore:
                 continue
             if res.status=="confirmed" or res.status=="checked_in":
@@ -31,15 +41,15 @@ class Hotel:
                     if stay.room==room:
                         if arrival<res.departure and departure>res.arrival:
                             return False
-        for m in self.maintenance:
+        for m in self.repository.list_maintenance():
             if m.room==room and m.overlaps(arrival,departure):
                 return False
         return True
     def room_state(self,room,day):
-        for m in self.maintenance:
+        for m in self.repository.list_maintenance():
             if m.room==room and m.start<=day<m.end:
                 return "maintenance"
-        for res in self.reservations:
+        for res in self.repository.list_reservations():
             if res.status=="confirmed" or res.status=="checked_in":
                 for stay in res.stays:
                     if stay.room==room and res.arrival<=day<res.departure:
@@ -53,25 +63,23 @@ class Hotel:
         self.get_room(room.number)
         if not self.is_room_free(room,start,end):
             raise ValueError(f"room {room.number} is not free between {start} and {end}")
-        self.maintenance.append(Maintenance(room,start,end,desc))
+        self.repository.add_maintenance(Maintenance(room,start,end,desc))
     def register_guest(self,guest_id,name,phone,email=""):
         guest_id=guest_id.strip()
-        if guest_id in self.guests:               
+        if guest_id in self.guests:
             return self.guests[guest_id]
         guest=Guest(guest_id,name,phone,email)
-        self.guests[guest_id]=guest
+        self.repository.add_guest(guest)
         return guest
     def get_guest(self,guest_id):
-        if guest_id not in self.guests:
-            raise ValueError(f"guest {guest_id} not found")
-        return self.guests[guest_id]
+        return self.repository.get_guest(guest_id)
     def update_guest(self,guest_id,phone=None,email=None):
         self.get_guest(guest_id).update_contact(phone,email)
     def search_guests(self,text):
         text=text.lower()
-        return [g for g in self.guests.values() if text in g.name.lower() or text in g.guest_id.lower()]
+        return [g for g in self.repository.list_guests().values() if text in g.name.lower() or text in g.guest_id.lower()]
     def guest_reservations(self,guest_id):
-        return [res for res in self.reservations if res.guest_id==guest_id]
+        return [res for res in self.repository.list_reservations() if res.guest_id==guest_id]
 
 
     def book(self,guest_id,arrival,departure,room_requests,discount=0):
@@ -88,12 +96,10 @@ class Hotel:
                 raise ValueError(f"room {number} is not available for these dates")
             stays.append(RoomStay(room,occupants))
         res=Reservation(guest_id,arrival,departure,stays,discount)
-        self.reservations.append(res)
+        self.repository.add_reservation(res)
         return res
     def get_reservation(self,number):
-        if number<1 or number>len(self.reservations):
-            raise ValueError("reservation does not exist")
-        return self.reservations[number-1]
+        return self.repository.get_reservation(number)
     def modify(self,number,arrival=None,departure=None):
         res=self.get_reservation(number)
         if res.status!="confirmed":

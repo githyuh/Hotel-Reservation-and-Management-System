@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Guest profile{% endblock %}
+{% block content %}
+<section class="page-heading page-heading-compact"><div><p class="eyebrow">GUEST PROFILE / {{ guest.guest_id }}</p><h1>{{ guest.name }}</h1><p class="lede">Contact details and reservation history.</p></div></section>
+<div class="split-layout"><section class="panel"><p class="eyebrow">RESERVATION HISTORY</p><h2>Stays</h2>
+  {% if history %}<div class="table-wrap"><table><thead><tr><th>DATES</th><th>ROOMS</th><th>STATUS</th><th></th></tr></thead><tbody>{% for reservation in history %}<tr><td>{{ reservation.arrival }}<small class="table-sub">to {{ reservation.departure }}</small></td><td>{{ reservation.stays|map(attribute='room.number')|join(', ') }}</td><td><span class="status-pill status-{{ reservation.status }}">{{ reservation.status|replace('_',' ') }}</span></td><td><a class="text-link" href="{{ url_for('reservation_detail', reservation_id=reservation.reservation_id) }}">Open →</a></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="quiet">No reservations for this guest.</p>{% endif %}
+</section><aside class="panel panel-form"><p class="eyebrow">CONTACT RECORD</p><h2>Update details</h2><form method="post" class="form-stack"><label>Phone<input name="phone" value="{{ guest.phone }}"></label><label>Email<input name="email" type="email" value="{{ guest.email }}"></label><button class="button button-primary" type="submit">Save contact</button></form><a class="text-link back-link" href="{{ url_for('guests') }}">← Back to guests</a></aside></div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Maintenance{% endblock %}
+{% block content %}
+<section class="page-heading page-heading-compact"><div><p class="eyebrow">ROOM OPERATIONS / {{ hotel.maintenance|length }} PERIODS</p><h1>Maintenance</h1><p class="lede">Schedule room closures without overlapping stays or existing work.</p></div></section>
+<div class="split-layout"><section class="panel"><p class="eyebrow">SCHEDULED PERIODS</p><h2>Room closures</h2>
+  {% if hotel.maintenance %}<div class="table-wrap"><table><thead><tr><th>ROOM</th><th>FROM</th><th>UNTIL</th><th>DESCRIPTION</th></tr></thead><tbody>{% for item in hotel.maintenance %}<tr><td class="room-number">{{ item.room.number }}</td><td>{{ item.start }}</td><td>{{ item.end }}</td><td>{{ item.desc or '—' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state"><span class="empty-number">00</span><div><strong>No maintenance scheduled</strong><p>Room closures will appear here.</p></div></div>{% endif %}
+</section><aside class="panel panel-form"><p class="eyebrow">SCHEDULE WORK</p><h2>New closure</h2><form method="post" class="form-stack"><label>Room<select name="room_number" required><option value="">Select room</option>{% for room in hotel.rooms %}<option value="{{ room.number }}">{{ room.number }} · {{ room.category|title }}</option>{% endfor %}</select></label><div class="form-row"><label>Start<input type="date" name="start" required></label><label>End<input type="date" name="end" required></label></div><label>Description<input name="description" placeholder="Repair, inspection..."></label><button class="button button-primary" type="submit">Schedule maintenance</button></form></aside></div>
+{% endblock %}

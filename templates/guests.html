@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Guests{% endblock %}
+{% block content %}
+<section class="page-heading page-heading-compact"><div><p class="eyebrow">GUEST BOOK / {{ hotel.guests|length }} PROFILES</p><h1>Guests</h1><p class="lede">Find a guest record and view their reservation history.</p></div></section>
+<section class="panel"><form method="get" class="search-form guest-search"><label>Search by name or ID<input type="search" name="q" value="{{ query }}" placeholder="Start typing a guest name"></label><button class="button button-primary" type="submit">Search</button>{% if query %}<a class="text-link" href="{{ url_for('guests') }}">Clear</a>{% endif %}</form>
+  {% if guests %}<div class="table-wrap"><table><thead><tr><th>GUEST</th><th>PHONE</th><th>EMAIL</th><th>STAYS</th><th></th></tr></thead><tbody>{% for guest in guests %}<tr><td class="table-link">{{ guest.name }}<small class="table-sub">{{ guest.guest_id }}</small></td><td>{{ guest.phone }}</td><td>{{ guest.email or '—' }}</td><td>{{ hotel.guest_reservations(guest.guest_id)|length }}</td><td><a class="text-link" href="{{ url_for('guest_detail', guest_id=guest.guest_id) }}">Open →</a></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state"><span class="empty-number">00</span><div><strong>No matching guests</strong><p>Guest profiles are created with their first reservation.</p></div></div>{% endif %}
+</section>
+{% endblock %}
