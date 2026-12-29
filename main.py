@@ -1,12 +1,16 @@
 from hotel import Hotel
 import console
+from repositories import SQLiteHotelRepository
+from repositories import SQLiteHotelRepository
 
-def create_demo_hotel():
-    hotel = Hotel()
-    hotel.add_room(101, "standard", 2, 100.0)
-    hotel.add_room(202, "standard", 2, 120.0)
-    hotel.add_room(303, "deluxe", 3, 180.0)
-    hotel.add_room(404, "suite", 4, 250.0)
+def create_demo_hotel(repository=None):
+    hotel = Hotel(repository if repository is not None else SQLiteHotelRepository())
+    if not hotel.rooms:
+        if not hotel.rooms:
+            hotel.add_room(101, "standard", 2, 100.0)
+            hotel.add_room(202, "standard", 2, 120.0)
+            hotel.add_room(303, "deluxe", 3, 180.0)
+            hotel.add_room(404, "suite", 4, 250.0)
     return hotel
 
 

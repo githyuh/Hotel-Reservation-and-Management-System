@@ -2,4 +2,12 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+hotel.db
+*.db
+hotel.db-shm
+hotel.db-wal
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
 README.md

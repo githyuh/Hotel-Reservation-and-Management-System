@@ -298,13 +298,13 @@ def modify_menu(hotel):
 def check_in_menu(hotel):
     res = ask_reservation(hotel)
     if res is not None:
-        res.check_in()
+        hotel.check_in(res.reservation_id)
         print("Check-in done")
 
 def check_out_menu(hotel):
     res = ask_reservation(hotel)
     if res is not None:
-        owed = res.check_out()
+        owed = hotel.check_out(res.reservation_id)
         if owed > 0:
             print(f"WARNING: the guest still owes {owed} DT.")
         print("Check-out done")
@@ -312,7 +312,7 @@ def check_out_menu(hotel):
 def cancel_menu(hotel):
     res = ask_reservation(hotel)
     if res is not None:
-        fee, refund = res.cancel()
+        fee, refund = hotel.cancel(res.reservation_id)
         print("Reservation cancelled. Cancellation fee:", fee, "DT")
         if refund > 0:
             print("Refund to the guest:", refund, "DT")
@@ -341,7 +341,7 @@ def add_service_menu(hotel):
         break
     name, price = SERVICES[choice - 1]
     try:
-        res.add_service(name, price, quantity)
+        hotel.add_service(res.reservation_id, name, price, quantity)
     except ValueError as e:
         print("[Error]", e)
         return
@@ -365,7 +365,7 @@ def add_payment_menu(hotel):
             print("Payment cancelled.")
             return
         try:
-            res.add_payment(kind, amount)
+            hotel.add_payment(res.reservation_id, kind, amount)
             break
         except ValueError as e:
             print("[Error]", e)

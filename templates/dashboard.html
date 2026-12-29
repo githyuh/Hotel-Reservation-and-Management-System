@@ -2,18 +2,18 @@
 {% block title %}Overview{% endblock %}
 {% block content %}
 <section class="page-heading">
-  <div><p class="eyebrow">{{ today.strftime('%A, %d %B %Y') }}</p><h1>Good day.<br><em>Here's the hotel.</em></h1></div>
-  <a class="button button-primary" href="{{ url_for('reservations') }}">New reservation <span aria-hidden="true">+</span></a>
+  <div><p class="eyebrow">FRONT DESK / {{ today.strftime('%A, %d %B %Y') }}</p><h1>Hotel operations<br><em>at a glance.</em></h1></div>
+  {% if hotel.rooms %}<a class="button button-primary" href="{{ url_for('reservations') }}">New reservation <span aria-hidden="true">+</span></a>{% else %}<a class="button button-primary" href="{{ url_for('rooms') }}">Set up rooms <span aria-hidden="true">→</span></a>{% endif %}
 </section>
 <section class="metric-grid" aria-label="Hotel summary">
-  <article class="metric metric-ink"><span class="metric-label">ROOMS</span><strong>{{ hotel.rooms|length }}</strong><small>in the inventory</small></article>
-  <article class="metric metric-mint"><span class="metric-label">GUESTS</span><strong>{{ hotel.guests|length }}</strong><small>registered profiles</small></article>
-  <article class="metric metric-coral"><span class="metric-label">RESERVATIONS</span><strong>{{ hotel.reservations|length }}</strong><small>all recorded stays</small></article>
-  <article class="metric metric-paper"><span class="metric-label">MAINTENANCE</span><strong>{{ hotel.maintenance|length }}</strong><small>scheduled periods</small></article>
+  <article class="metric metric-ink"><span class="metric-label">ROOMS FREE TODAY</span><strong>{{ rooms_available }}<small> / {{ hotel.rooms|length }}</small></strong><small>available for a new stay</small></article>
+  <article class="metric metric-mint"><span class="metric-label">ARRIVALS TODAY</span><strong>{{ arrivals_today }}</strong><small>confirmed check-ins</small></article>
+  <article class="metric metric-coral"><span class="metric-label">IN HOUSE</span><strong>{{ in_house }}</strong><small>guests checked in</small></article>
+  <article class="metric metric-paper"><span class="metric-label">GUEST PROFILES</span><strong>{{ hotel.guests|length }}</strong><small>{{ hotel.reservations|length }} total reservations</small></article>
 </section>
 <div class="dashboard-grid">
   <section class="panel panel-main">
-    <div class="section-heading"><div><p class="eyebrow">THE BOOKING DESK</p><h2>Recent reservations</h2></div><a class="text-link" href="{{ url_for('reservations') }}">All reservations <span aria-hidden="true">→</span></a></div>
+    <div class="section-heading"><div><p class="eyebrow">THE BOOKING DESK</p><h2>Upcoming stays</h2></div><a class="text-link" href="{{ url_for('reservations') }}">All reservations <span aria-hidden="true">→</span></a></div>
     {% if recent_reservations %}
     <div class="table-wrap"><table><thead><tr><th>GUEST</th><th>STAY</th><th>STATUS</th><th>BALANCE</th></tr></thead><tbody>
       {% for reservation in recent_reservations %}<tr>
@@ -23,7 +23,7 @@
         <td>{{ '%.2f'|format(reservation.balance()) }} DT</td>
       </tr>{% endfor %}
     </tbody></table></div>
-    {% else %}<div class="empty-state"><span class="empty-number">01</span><div><strong>No reservations yet</strong><p>Create the first booking to start the guest ledger.</p></div><a class="text-link" href="{{ url_for('reservations') }}">Create booking →</a></div>{% endif %}
+    {% else %}<div class="empty-state"><span class="empty-number">01</span><div><strong>No upcoming stays</strong><p>{% if hotel.rooms %}Create a booking to populate the arrival board.{% else %}Add rooms first, then the booking desk is ready.{% endif %}</p></div><a class="text-link" href="{{ url_for('rooms') if not hotel.rooms else url_for('reservations') }}">{{ 'Add rooms' if not hotel.rooms else 'Create booking' }} →</a></div>{% endif %}
   </section>
   <aside class="panel panel-side">
     <p class="eyebrow">QUICK ACCESS</p><h2>Desk tools</h2>
@@ -31,7 +31,7 @@
     <a class="tool-link" href="{{ url_for('rooms') }}"><span class="tool-index">02</span><span>Manage room inventory</span><b>↗</b></a>
     <a class="tool-link" href="{{ url_for('guests') }}"><span class="tool-index">03</span><span>Look up a guest</span><b>↗</b></a>
     <a class="tool-link" href="{{ url_for('statistics') }}"><span class="tool-index">04</span><span>Open hotel report</span><b>↗</b></a>
-    <div class="side-note"><span class="status-dot"></span><span>Service is online<br><small>In-memory data resets on restart.</small></span></div>
+    <div class="side-note"><span class="status-dot"></span><span>Local database connected<br><small>Updates are saved automatically.</small></span></div>
   </aside>
 </div>
 {% endblock %}

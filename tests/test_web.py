@@ -1,5 +1,6 @@
 import unittest
 from datetime import date, timedelta
+from tempfile import TemporaryDirectory
 
 from hotel import Hotel
 from web import create_app
@@ -196,6 +197,76 @@ class HotelWebTests(unittest.TestCase):
         self.assertEqual(response.status_code, 303)
         self.assertEqual(reservation.status, "cancelled")
         self.assertEqual(reservation.balance(), 0.0)
+
+    def test_sqlite_web_app_persists_records_across_app_instances(self):
+        with TemporaryDirectory() as directory:
+            database_path = f"{directory}/hotel.sqlite3"
+            app = create_app(database_path=database_path)
+            app.config.update(TESTING=True)
+            client = app.test_client()
+            client.post(
+                "/rooms",
+                data={"number": "501", "category": "suite", "capacity": "4", "price": "250"},
+            )
+            response = client.post(
+                "/reservations",
+                data={
+                    "guest_id": "saved-guest",
+                    "guest_name": "Saved Guest",
+                    "phone": "12345678",
+                    "email": "saved@example.com",
+                    "arrival": self.arrival.isoformat(),
+                    "departure": self.departure.isoformat(),
+                    "room_number": "501",
+                    "occupants": "2",
+                    "discount": "0",
+                },
+            )
+            reservation_id = response.location.rsplit("/", 1)[-1]
+            client.post(
+                response.location,
+                data={"action": "add_service", "service_index": "0", "quantity": "1"},
+            )
+            client.post(
+                response.location,
+                data={"action": "add_payment", "kind": "deposit", "amount": "25"},
+            )
+            client.post(response.location, data={"action": "cancel"})
+
+            client.post(
+                "/rooms",
+                data={"number": "502", "category": "standard", "capacity": "2", "price": "100"},
+            )
+            today = date.today()
+            checkout_response = client.post(
+                "/reservations",
+                data={
+                    "guest_id": "checked-out-guest",
+                    "guest_name": "Checked Out Guest",
+                    "phone": "12345678",
+                    "arrival": today.isoformat(),
+                    "departure": (today + timedelta(days=1)).isoformat(),
+                    "room_number": "502",
+                    "occupants": "1",
+                    "discount": "0",
+                },
+            )
+            checkout_id = checkout_response.location.rsplit("/", 1)[-1]
+            client.post(checkout_response.location, data={"action": "check_in"})
+            client.post(checkout_response.location, data={"action": "check_out"})
+
+            reopened_app = create_app(database_path=database_path)
+            reopened_app.config.update(TESTING=True)
+            reopened_hotel = reopened_app.extensions["hotel"]
+            restored = reopened_hotel.get_reservation(reservation_id)
+
+            self.assertEqual(reopened_hotel.get_guest("saved-guest").name, "Saved Guest")
+            self.assertEqual(reopened_hotel.get_room(501).category, "suite")
+            self.assertEqual(restored.services[0].name, "Breakfast")
+            self.assertEqual(restored.status, "cancelled")
+            self.assertEqual(restored.paid(), 0.0)
+            self.assertEqual(reopened_hotel.get_reservation(checkout_id).status, "checked_out")
+            self.assertEqual(reopened_app.test_client().get(f"/reservations/{reservation_id}").status_code, 200)
 
 
 if __name__ == "__main__":

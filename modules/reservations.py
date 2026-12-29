@@ -12,6 +12,14 @@ class RoomStay:
         self.occupants = occupants
         self.price_per_night = room.price      
 
+    @classmethod
+    def restore(cls, room, occupants, price_per_night):
+        stay = cls.__new__(cls)
+        stay.room = room
+        stay.occupants = occupants
+        stay.price_per_night = price_per_night
+        return stay
+
 
 class Service:
     def __init__(self, name, unit_price, quantity):

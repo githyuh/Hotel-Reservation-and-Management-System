@@ -5,14 +5,24 @@ from flask import Flask, abort, redirect, render_template, request, url_for
 from hotel import Hotel
 from modules.reservations import SERVICES
 from modules.statistics import Statistics
+from repositories import SQLiteHotelRepository
 
 
-def create_app(hotel=None):
+def create_app(hotel=None, database_path=None):
     app = Flask(__name__)
-    app.extensions["hotel"] = hotel if hotel is not None else Hotel()
+    app.extensions["hotel"] = hotel if hotel is not None else Hotel(SQLiteHotelRepository(database_path))
 
     def get_hotel():
         return app.extensions["hotel"]
+
+    @app.context_processor
+    def inject_storage_status():
+        repository = get_hotel().repository
+        if isinstance(repository, SQLiteHotelRepository):
+            storage_label = f"SQLite · {repository.db_path.name}"
+        else:
+            storage_label = "In-memory · temporary"
+        return {"storage_label": storage_label, "current_date": date.today().isoformat()}
 
     def message_context():
         return {
@@ -30,12 +40,28 @@ def create_app(hotel=None):
     @app.get("/")
     def dashboard():
         hotel = get_hotel()
-        reservations = sorted(hotel.reservations, key=lambda item: item.arrival)[:6]
+        today = date.today()
+        reservations = sorted(
+            [
+                item for item in hotel.reservations
+                if item.status in ("confirmed", "checked_in") and item.departure > today
+            ],
+            key=lambda item: (item.arrival, item.reservation_id),
+        )[:6]
+        arrivals_today = sum(
+            item.status == "confirmed" and item.arrival == today
+            for item in hotel.reservations
+        )
+        in_house = sum(item.status == "checked_in" for item in hotel.reservations)
+        rooms_available = len(hotel.free_rooms(today, today + timedelta(days=1)))
         return render_template(
             "dashboard.html",
             hotel=hotel,
             recent_reservations=reservations,
-            today=date.today(),
+            today=today,
+            arrivals_today=arrivals_today,
+            in_house=in_house,
+            rooms_available=rooms_available,
             **message_context(),
         )
 
@@ -160,13 +186,13 @@ def create_app(hotel=None):
             action = request.form.get("action")
             try:
                 if action == "check_in":
-                    reservation.check_in()
+                    hotel.check_in(reservation_id)
                     notice = "Guest checked in."
                 elif action == "check_out":
-                    balance = reservation.check_out()
+                    balance = hotel.check_out(reservation_id)
                     notice = f"Guest checked out. Remaining balance: {balance:.2f} DT."
                 elif action == "cancel":
-                    fee, refund = reservation.cancel()
+                    fee, refund = hotel.cancel(reservation_id)
                     notice = f"Reservation cancelled. Fee: {fee:.2f} DT; refund: {refund:.2f} DT."
                 elif action == "modify_dates":
                     arrival = request.form.get("arrival", "").strip()
@@ -189,12 +215,10 @@ def create_app(hotel=None):
                 elif action == "add_service":
                     service_index = int(request.form["service_index"])
                     name, price = SERVICES[service_index]
-                    reservation.add_service(name, price, int(request.form["quantity"]))
+                    hotel.add_service(reservation_id, name, price, int(request.form["quantity"]))
                     notice = f"{name} added to the invoice."
                 elif action == "add_payment":
-                    reservation.add_payment(
-                        request.form["kind"], float(request.form["amount"])
-                    )
+                    hotel.add_payment(reservation_id, request.form["kind"], float(request.form["amount"]))
                     notice = "Payment recorded."
                 else:
                     raise ValueError("Choose a valid reservation action.")

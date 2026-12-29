@@ -1,9 +1,11 @@
 import unittest
 from datetime import date, timedelta
+from tempfile import TemporaryDirectory
 
 from hotel import Hotel
 from modules.statistics import Statistics
-from repositories import InMemoryHotelRepository
+from repositories import InMemoryHotelRepository, SQLiteHotelRepository
+from main import create_demo_hotel
 
 
 class HotelWorkflowTests(unittest.TestCase):
@@ -79,6 +81,59 @@ class HotelWorkflowTests(unittest.TestCase):
             statistics.occupancy(self.arrival, self.departure - timedelta(days=1)),
             100.0,
         )
+
+    def test_sqlite_repository_restores_related_records_after_reopen(self):
+        with TemporaryDirectory() as directory:
+            database_path = f"{directory}/hotel.sqlite3"
+            repository = SQLiteHotelRepository(database_path)
+            hotel = Hotel(repository)
+            hotel.add_room(101, "standard", 2, 100.0)
+            hotel.add_room(202, "deluxe", 3, 160.0)
+            hotel.register_guest("persistent-guest", "Persistent Guest", "12345678", "old@example.com")
+            reservation = hotel.book(
+                "persistent-guest", self.arrival, self.departure, [(101, 2)]
+            )
+            hotel.modify(
+                reservation.reservation_id,
+                self.arrival + timedelta(days=1),
+                self.departure + timedelta(days=1),
+            )
+            hotel.change_room(reservation.reservation_id, 101, 202)
+            hotel.update_room(202, capacity=1)
+            hotel.add_service(reservation.reservation_id, "Breakfast", 15.0, 2)
+            hotel.add_payment(reservation.reservation_id, "deposit", 20.0)
+            hotel.update_guest("persistent-guest", email="new@example.com")
+            hotel.update_room(101, price=110.0)
+            hotel.add_maintenance(
+                hotel.get_room(101),
+                self.departure + timedelta(days=2),
+                self.departure + timedelta(days=3),
+                "Inspection",
+            )
+
+            reopened = SQLiteHotelRepository(database_path)
+            reopened_hotel = Hotel(reopened)
+            restored = reopened_hotel.get_reservation(reservation.reservation_id)
+
+            self.assertEqual(reopened_hotel.get_guest("persistent-guest").email, "new@example.com")
+            self.assertIs(restored.stays[0].room, reopened_hotel.get_room(202))
+            self.assertEqual(restored.arrival, self.arrival + timedelta(days=1))
+            self.assertEqual(restored.stays[0].price_per_night, 160.0)
+            self.assertEqual(restored.stays[0].occupants, 2)
+            self.assertEqual(reopened_hotel.get_room(202).capacity, 1)
+            self.assertEqual(reopened_hotel.get_room(101).price, 110.0)
+            self.assertEqual(restored.services[0].total(), 30.0)
+            self.assertEqual(restored.paid(), 20.0)
+            self.assertEqual(reopened_hotel.maintenance[0].desc, "Inspection")
+
+    def test_demo_rooms_are_seeded_once_for_an_injected_repository(self):
+        repository = InMemoryHotelRepository()
+
+        first_hotel = create_demo_hotel(repository)
+        second_hotel = create_demo_hotel(repository)
+
+        self.assertEqual(len(first_hotel.rooms), 4)
+        self.assertEqual(len(second_hotel.rooms), 4)
 
 
 if __name__ == "__main__":

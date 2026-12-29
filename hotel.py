@@ -29,7 +29,9 @@ class Hotel:
     def add_room(self,number,category,capacity,price):
         self.repository.add_room(Room(number,category,capacity,price))
     def update_room(self,number,category=None,capacity=None,price=None,in_service=None):
-        self.get_room(number).update(category,capacity,price,in_service)
+        room = self.get_room(number)
+        room.update(category,capacity,price,in_service)
+        self.repository.save_room(room)
     def is_room_free(self,room,arrival,departure,ignore=None):
         if not room.in_service:
             return False
@@ -74,7 +76,9 @@ class Hotel:
     def get_guest(self,guest_id):
         return self.repository.get_guest(guest_id)
     def update_guest(self,guest_id,phone=None,email=None):
-        self.get_guest(guest_id).update_contact(phone,email)
+        guest = self.get_guest(guest_id)
+        guest.update_contact(phone,email)
+        self.repository.save_guest(guest)
     def search_guests(self,text):
         text=text.lower()
         return [g for g in self.repository.list_guests().values() if text in g.name.lower() or text in g.guest_id.lower()]
@@ -117,6 +121,7 @@ class Hotel:
                 raise ValueError(f"room {stay.room.number} is not available for these dates")
         res.arrival=new_arrival
         res.departure=new_departure
+        self.repository.save_reservation(res)
 
     def change_room(self,number,old_room_number,new_room_number,occupants=None):
         res=self.get_reservation(number)
@@ -138,3 +143,34 @@ class Hotel:
             raise ValueError(f"room {new_room_number} is not available for these dates")
         new_stay=RoomStay(new_room,occupants or stay.occupants)
         res.stays[res.stays.index(stay)]=new_stay
+        self.repository.save_reservation(res)
+
+    def check_in(self, identifier):
+        reservation = self.get_reservation(identifier)
+        reservation.check_in()
+        self.repository.save_reservation(reservation)
+        return reservation
+
+    def check_out(self, identifier):
+        reservation = self.get_reservation(identifier)
+        balance = reservation.check_out()
+        self.repository.save_reservation(reservation)
+        return balance
+
+    def cancel(self, identifier):
+        reservation = self.get_reservation(identifier)
+        result = reservation.cancel()
+        self.repository.save_reservation(reservation)
+        return result
+
+    def add_service(self, identifier, name, unit_price, quantity):
+        reservation = self.get_reservation(identifier)
+        reservation.add_service(name, unit_price, quantity)
+        self.repository.save_reservation(reservation)
+        return reservation
+
+    def add_payment(self, identifier, kind, amount):
+        reservation = self.get_reservation(identifier)
+        reservation.add_payment(kind, amount)
+        self.repository.save_reservation(reservation)
+        return reservation
