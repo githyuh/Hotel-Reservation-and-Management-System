@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 venv/
 hotel.db
+<<<<<<< HEAD
 *.db
 hotel.db-shm
 hotel.db-wal
@@ -11,3 +12,5 @@ hotel.db-wal
 *.db-shm
 *.db-wal
 README.md
+=======
+>>>>>>> 11b0895940f83731545119b254c004afd9e3652c

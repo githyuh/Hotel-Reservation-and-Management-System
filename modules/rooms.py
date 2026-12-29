@@ -5,8 +5,8 @@ class Room:
     def __init__(self,number, category,capacity, price,in_service=True):
         if category not in Room.categories:
             raise ValueError(f"invalid category must be one of {Room.categories}")
-        if capacity<1:
-            raise ValueError("capacity must be at least 1")
+        if capacity<1 or capacity>10:
+            raise ValueError("capacity must be between 1 and 10")
         if price<=0:
             raise ValueError("price must be greater than 0")
         self.number=number
@@ -20,8 +20,8 @@ class Room:
                 raise ValueError(f"invalid category must be one of {Room.categories}")
             self.category=category
         if capacity is not None:
-            if capacity<1:
-                raise ValueError("capacity must be at least 1")
+            if capacity<1 or capacity>10:
+                raise ValueError("capacity must be between 1 and 10")
             self.capacity=capacity
         if price is not None:
             if price<=0:

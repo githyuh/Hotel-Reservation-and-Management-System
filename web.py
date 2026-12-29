@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from flask import Flask, abort, redirect, render_template, request, url_for
 
 from hotel import Hotel
+from repositories import SqliteHotelRepository
 from modules.reservations import SERVICES
 from modules.statistics import Statistics
 from repositories import SQLiteHotelRepository
@@ -10,11 +11,16 @@ from repositories import SQLiteHotelRepository
 
 def create_app(hotel=None, database_path=None):
     app = Flask(__name__)
+<<<<<<< HEAD
     app.extensions["hotel"] = hotel if hotel is not None else Hotel(SQLiteHotelRepository(database_path))
+=======
+    app.extensions["hotel"] = hotel if hotel is not None else Hotel(SqliteHotelRepository())
+>>>>>>> 11b0895940f83731545119b254c004afd9e3652c
 
     def get_hotel():
         return app.extensions["hotel"]
 
+<<<<<<< HEAD
     @app.context_processor
     def inject_storage_status():
         repository = get_hotel().repository
@@ -23,6 +29,14 @@ def create_app(hotel=None, database_path=None):
         else:
             storage_label = "In-memory · temporary"
         return {"storage_label": storage_label, "current_date": date.today().isoformat()}
+=======
+    @app.after_request
+    def save_changes(response):
+        repository = get_hotel().repository
+        if request.method == "POST" and hasattr(repository, "save"):
+            repository.save()
+        return response
+>>>>>>> 11b0895940f83731545119b254c004afd9e3652c
 
     def message_context():
         return {
@@ -268,7 +282,7 @@ def create_app(hotel=None, database_path=None):
                     request.form.get("email") or None,
                 )
             except ValueError as error:
-                return render_template("guest_detail.html", guest=guest, error=str(error)), 400
+                return render_template("guest_detail.html", guest=guest, history=hotel.guest_reservations(guest_id), error=str(error)), 400
             return redirect_with_message("guest_detail", "Guest contact updated.", guest_id=guest_id)
         return render_template(
             "guest_detail.html",
